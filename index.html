@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-slate-900 text-slate-100">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Salary Allocator & Expense Tracker</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Chart.js for visualizations -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+    .glass-card {
+      background: rgba(30, 41, 59, 0.7);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+  </style>
+</head>
+<body class="h-full flex flex-col font-sans antialiased bg-slate-950 text-slate-100">
+
+  <!-- Top Navigation Bar -->
+  <header class="border-b border-slate-800 bg-slate-900/90 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-500 to-emerald-400 flex items-center justify-center text-slate-950 font-bold shadow-lg shadow-indigo-500/20">
+          <i data-lucide="pie-chart" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h1 class="font-bold text-lg leading-tight bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent">Payflow Splitter</h1>
+          <p class="text-xs text-slate-400">Salary Allocator & Live Tracker</p>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="hidden md:flex items-center gap-1 bg-slate-800/60 p-1.5 rounded-xl border border-slate-700/50">
+        <button onclick="switchTab('dashboard')" id="tab-btn-dashboard" class="tab-btn px-4 py-1.5 rounded-lg text-sm font-medium transition-all duration-150 flex items-center gap-2 bg-indigo-600 text-white shadow">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Live Tracker
+        </button>
+        <button onclick="switchTab('rules')" id="tab-btn-rules" class="tab-btn px-4 py-1.5 rounded-lg text-sm font-medium transition-all duration-150 flex items-center gap-2 text-slate-400 hover:text-white hover:bg-slate-700/50">
+          <i data-lucide="sliders" class="w-4 h-4"></i> Salary Rules & Split
+        </button>
+        <button onclick="switchTab('ledger')" id="tab-btn-ledger" class="tab-btn px-4 py-1.5 rounded-lg text-sm font-medium transition-all duration-150 flex items-center gap-2 text-slate-400 hover:text-white hover:bg-slate-700/50">
+          <i data-lucide="receipt" class="w-4 h-4"></i> Transactions Log
+        </button>
+      </nav>
+
+      <!-- Action Buttons -->
+      <div class="flex items-center gap-2">
+        <button onclick="openModal('afford-modal')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-slate-800 border border-slate-700 text-indigo-300 hover:bg-slate-700 hover:text-white transition flex items-center gap-1.5 shadow-sm">
+          <i data-lucide="calculator" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Can I Afford It?</span>
+        </button>
+        <button onclick="openModal('github-modal')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-emerald-600 hover:bg-emerald-500 text-white transition flex items-center gap-1.5 shadow-md shadow-emerald-900/30">
+          <i data-lucide="github" class="w-4 h-4"></i>
+          <span>Deploy to GitHub</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Navigation Bar -->
+    <div class="flex md:hidden border-t border-slate-800/80 px-2 py-2 gap-1 justify-around bg-slate-900">
+      <button onclick="switchTab('dashboard')" id="mobile-tab-dashboard" class="flex-1 py-1.5 text-xs text-indigo-400 font-medium flex flex-col items-center gap-1">
+        <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard
+      </button>
+      <button onclick="switchTab('rules')" id="mobile-tab-rules" class="flex-1 py-1.5 text-xs text-slate-400 font-medium flex flex-col items-center gap-1">
+        <i data-lucide="sliders" class="w-4 h-4"></i> Strategy
+      </button>
+      <button onclick="switchTab('ledger')" id="mobile-tab-ledger" class="flex-1 py-1.5 text-xs text-slate-400 font-medium flex flex-col items-center gap-1">
+        <i data-lucide="receipt" class="w-4 h-4"></i> Log
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 overflow-y-auto">
+
+    <!-- TAB 1: LIVE DASHBOARD & TRACKER -->
+    <section id="view-dashboard" class="space-y-6">
+      <!-- Top Metrics Summary Banner -->
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <!-- Monthly Salary Card -->
+        <div class="glass-card p-5 rounded-2xl relative overflow-hidden group">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Net Monthly Salary</span>
+            <div class="flex items-center gap-1">
+              <button onclick="openSalaryModal()" title="Edit Monthly Salary" class="p-1.5 rounded-lg bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 transition border border-indigo-500/20">
+                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+              </button>
+              <div class="p-2 rounded-xl bg-indigo-500/10 text-indigo-400">
+                <i data-lucide="wallet" class="w-5 h-5"></i>
+              </div>
+            </div>
+          </div>
+          <div onclick="openSalaryModal()" class="text-3xl font-extrabold text-white cursor-pointer hover:text-indigo-300 transition flex items-center gap-2" title="Click to edit salary">
+            <span id="stat-salary">$0.00</span>
+            <span class="text-xs font-normal text-indigo-400/80 bg-indigo-500/10 px-2 py-0.5 rounded-full border border-indigo-500/20 hover:bg-indigo-500/20">Edit</span>
+          </div>
+          <div class="mt-2 text-xs text-slate-400 flex items-center gap-1">
+            <i data-lucide="calendar" class="w-3.5 h-3.5 text-indigo-400"></i>
+            <span id="current-month-label">Current Pay Period</span>
+          </div>
+        </div>
+
+        <!-- Total Allocated Card -->
+        <div class="glass-card p-5 rounded-2xl relative overflow-hidden">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Allocated Budget</span>
+            <div class="p-2 rounded-xl bg-blue-500/10 text-blue-400">
+              <i data-lucide="pie-chart" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <div class="text-3xl font-extrabold text-white" id="stat-allocated">$0.00</div>
+          <div class="mt-2 text-xs text-slate-400" id="stat-unallocated-note">
+            100% split assigned
+          </div>
+        </div>
+
+        <!-- Total Spent Card -->
+        <div class="glass-card p-5 rounded-2xl relative overflow-hidden">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Spent This Month</span>
+            <div class="p-2 rounded-xl bg-rose-500/10 text-rose-400">
+              <i data-lucide="credit-card" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <div class="text-3xl font-extrabold text-white" id="stat-spent">$0.00</div>
+          <div class="mt-2 text-xs text-slate-400 flex items-center gap-1" id="stat-burn-rate">
+            <i data-lucide="trending-up" class="w-3.5 h-3.5"></i>
+            <span>Pace calculation...</span>
+          </div>
+        </div>
+
+        <!-- Total Remaining Card -->
+        <div class="glass-card p-5 rounded-2xl relative overflow-hidden">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Unspent Salary Balance</span>
+            <div class="p-2 rounded-xl bg-emerald-500/10 text-emerald-400">
+              <i data-lucide="piggy-bank" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <div class="text-3xl font-extrabold text-emerald-400" id="stat-remaining">$0.00</div>
+          <div class="mt-2 text-xs text-slate-400" id="stat-days-left">
+            -- days remaining in month
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Action Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-4 bg-slate-900 border border-slate-800 p-4 rounded-2xl">
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="flex items-center gap-2">
+            <label for="month-picker" class="text-sm font-medium text-slate-300">Pay Period:</label>
+            <input type="month" id="month-picker" onchange="changeMonth(this.value)" class="bg-slate-800 border border-slate-700 text-slate-100 rounded-xl px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          </div>
+          <button onclick="openSalaryModal()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-indigo-300 border border-slate-700 rounded-xl text-xs font-semibold transition flex items-center gap-1.5">
+            <i data-lucide="dollar-sign" class="w-3.5 h-3.5"></i> Set Salary
+          </button>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="openModal('add-tx-modal')" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-sm rounded-xl transition flex items-center gap-2 shadow-lg shadow-indigo-600/20">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i> Add Expense / Income Log
+          </button>
+        </div>
+      </div>
+
+      <!-- Charts & Split Progress Section -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Live Category Allocation Cards (2 Columns) -->
+        <div class="lg:col-span-2 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-lg font-bold text-white flex items-center gap-2">
+              <i data-lucide="layers" class="w-5 h-5 text-indigo-400"></i> Category Budgets & Live Status
+            </h2>
+            <span class="text-xs text-slate-400">Click a card to view specific transactions</span>
+          </div>
+
+          <div id="category-cards-container" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Dynamic Category Cards generated by JS -->
+          </div>
+        </div>
+
+        <!-- Visual Analytics Side Panel -->
+        <div class="space-y-6">
+          <!-- Allocation Breakdown Donut Chart -->
+          <div class="glass-card p-5 rounded-2xl space-y-4">
+            <h3 class="text-sm font-bold text-slate-200 uppercase tracking-wider flex items-center gap-2">
+              <i data-lucide="chart-pie" class="w-4 h-4 text-emerald-400"></i> Planned Salary Division
+            </h3>
+            <div class="relative h-64 flex items-center justify-center">
+              <canvas id="allocationChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Insight & Strategy Summary Box -->
+          <div class="glass-card p-5 rounded-2xl space-y-3 bg-gradient-to-br from-slate-900 to-indigo-950/40">
+            <h3 class="text-sm font-bold text-indigo-300 flex items-center gap-2">
+              <i data-lucide="sparkles" class="w-4 h-4"></i> Smart Insight
+            </h3>
+            <p id="smart-insight-text" class="text-xs text-slate-300 leading-relaxed">
+              Log your daily expenses into your custom salary buckets to maintain a healthy savings habit!
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: SALARY RULES & STRATEGY BUILDER -->
+    <section id="view-rules" class="hidden space-y-6">
+      <!-- Strategy Header & Presets -->
+      <div class="glass-card p-6 rounded-2xl space-y-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-5">
+          <div>
+            <h2 class="text-xl font-bold text-white flex items-center gap-2">
+              <i data-lucide="sliders" class="w-5 h-5 text-indigo-400"></i> Configure Salary & Split Rule
+            </h2>
+            <p class="text-xs text-slate-400 mt-1">Define your income and decide how every single dollar/euro gets divided upon pay day.</p>
+          </div>
+
+          <!-- Salary Input Form -->
+          <div class="flex items-center gap-3">
+            <div class="relative">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-semibold">$</span>
+              <input type="number" id="input-salary" value="4000" min="0" step="50" oninput="updateSalaryFromInput(this.value)" class="bg-slate-900 border border-slate-700 text-white font-bold text-lg rounded-xl pl-8 pr-4 py-2 w-44 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+            <span class="text-xs text-slate-400 font-medium">/ month</span>
+          </div>
+        </div>
+
+        <!-- Strategy Presets Buttons -->
+        <div class="space-y-3">
+          <label class="text-xs font-semibold uppercase tracking-wider text-slate-400">Quick Strategy Templates</label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <button onclick="applyPreset('55-5-10-15-15')" class="p-3 bg-indigo-950/60 hover:bg-indigo-900/80 border border-indigo-500/60 rounded-xl text-left transition group shadow-md shadow-indigo-950/50">
+              <div class="font-bold text-sm text-indigo-300 group-hover:text-indigo-200">55 / 5 / 10 / 15 / 15 Strategy</div>
+              <p class="text-xs text-slate-400 mt-0.5">55% Essentials, 5% Guilt-Free, 10% Debt/Short-Term, 15% Major Goals, 15% Long-Term</p>
+            </button>
+            <button onclick="applyPreset('50-30-20')" class="p-3 bg-slate-800/80 hover:bg-indigo-950/50 border border-slate-700/80 hover:border-indigo-500/50 rounded-xl text-left transition group">
+              <div class="font-bold text-sm text-indigo-300 group-hover:text-indigo-200">50 / 30 / 20 Rule</div>
+              <p class="text-xs text-slate-400 mt-0.5">50% Needs, 30% Wants, 20% Investments & Savings</p>
+            </button>
+            <button onclick="applyPreset('60-20-20')" class="p-3 bg-slate-800/80 hover:bg-emerald-950/50 border border-slate-700/80 hover:border-emerald-500/50 rounded-xl text-left transition group">
+              <div class="font-bold text-sm text-emerald-300 group-hover:text-emerald-200">60 / 20 / 20 Builder</div>
+              <p class="text-xs text-slate-400 mt-0.5">60% Living Costs, 20% Goals, 20% Guilt-Free Spending</p>
+            </button>
+            <button onclick="applyPreset('wealth-builder')" class="p-3 bg-slate-800/80 hover:bg-amber-950/50 border border-slate-700/80 hover:border-amber-500/50 rounded-xl text-left transition group">
+              <div class="font-bold text-sm text-amber-300 group-hover:text-amber-200">Aggressive Investor</div>
+              <p class="text-xs text-slate-400 mt-0.5">40% Needs, 35% Investing/Debt, 15% Fun, 10% Emergency</p>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Category Rule Customizer Table -->
+      <div class="glass-card p-6 rounded-2xl space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-md font-bold text-slate-200 flex items-center gap-2">
+            <i data-lucide="list-checks" class="w-5 h-5 text-indigo-400"></i> Category Allocation Breakdown
+          </h3>
+          <button onclick="addNewCategoryRow()" class="px-3 py-1.5 bg-indigo-600/20 hover:bg-indigo-600 text-indigo-300 hover:text-white border border-indigo-500/30 rounded-lg text-xs font-semibold transition flex items-center gap-1.5">
+            <i data-lucide="plus" class="w-4 h-4"></i> Add Category
+          </button>
+        </div>
+
+        <!-- Total Allocation Bar -->
+        <div class="space-y-1.5">
+          <div class="flex justify-between text-xs font-medium">
+            <span class="text-slate-400">Total Split Allocated:</span>
+            <span id="pct-total-label" class="font-bold text-emerald-400">100%</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden flex" id="split-progress-bar">
+            <!-- Progress segments -->
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm text-slate-300">
+            <thead class="text-xs uppercase bg-slate-800/50 text-slate-400 border-b border-slate-700">
+              <tr>
+                <th class="py-3 px-4">Category Name</th>
+                <th class="py-3 px-4">Percentage</th>
+                <th class="py-3 px-4">Calculated Target</th>
+                <th class="py-3 px-4">Color Accent</th>
+                <th class="py-3 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="category-rules-tbody" class="divide-y divide-slate-800">
+              <!-- Rows inserted by JavaScript -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: TRANSACTION LEDGER -->
+    <section id="view-ledger" class="hidden space-y-6">
+      <div class="glass-card p-6 rounded-2xl space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+          <div>
+            <h2 class="text-xl font-bold text-white flex items-center gap-2">
+              <i data-lucide="receipt" class="w-5 h-5 text-indigo-400"></i> Expense & Income Ledger
+            </h2>
+            <p class="text-xs text-slate-400 mt-1">Review all items logged for this salary period.</p>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <input type="text" id="tx-search-input" oninput="renderTransactionsList()" placeholder="Search transactions..." class="bg-slate-900 border border-slate-700 text-xs text-white rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 w-48">
+            <select id="tx-filter-cat" onchange="renderTransactionsList()" class="bg-slate-900 border border-slate-700 text-xs text-white rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="ALL">All Categories</option>
+            </select>
+            <button onclick="openModal('add-tx-modal')" class="px-3 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow">
+              <i data-lucide="plus" class="w-4 h-4"></i> Add
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm text-slate-300">
+            <thead class="text-xs uppercase bg-slate-800/50 text-slate-400 border-b border-slate-700">
+              <tr>
+                <th class="py-3 px-4">Date</th>
+                <th class="py-3 px-4">Description</th>
+                <th class="py-3 px-4">Category</th>
+                <th class="py-3 px-4">Type</th>
+                <th class="py-3 px-4 text-right">Amount</th>
+                <th class="py-3 px-4 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="tx-table-body" class="divide-y divide-slate-800">
+              <!-- Rendered dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODALS CONTAINER -->
+
+  <!-- Modal 0: Quick Edit Salary Modal -->
+  <div id="edit-salary-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm hidden">
+    <div class="glass-card w-full max-w-sm rounded-2xl p-6 space-y-4 shadow-2xl border border-slate-700">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="font-bold text-lg text-white flex items-center gap-2">
+          <i data-lucide="wallet" class="w-5 h-5 text-indigo-400"></i> Set Net Monthly Salary
+        </h3>
+        <button onclick="closeModal('edit-salary-modal')" class="text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form onsubmit="handleQuickSalaryUpdate(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Monthly Income ($)</label>
+          <div class="relative">
+            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-semibold">$</span>
+            <input type="number" id="quick-salary-input" min="0" step="50" required placeholder="4000" class="w-full bg-slate-900 border border-slate-700 text-white font-bold text-lg rounded-xl pl-8 pr-4 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          </div>
+          <p class="text-[11px] text-slate-400 mt-1.5">Changing your salary instantly recalculates all your strategy bucket allocations.</p>
+        </div>
+
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('edit-salary-modal')" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-semibold transition">Cancel</button>
+          <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold transition shadow-lg shadow-indigo-600/30">Save Salary</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 1: Add Transaction Modal -->
+  <div id="add-tx-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm hidden">
+    <div class="glass-card w-full max-w-md rounded-2xl p-6 space-y-4 shadow-2xl border border-slate-700">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="font-bold text-lg text-white flex items-center gap-2">
+          <i data-lucide="plus-circle" class="w-5 h-5 text-indigo-400"></i> New Log Entry
+        </h3>
+        <button onclick="closeModal('add-tx-modal')" class="text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="tx-form" onsubmit="handleSaveTransaction(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Description</label>
+          <input type="text" id="tx-desc" required placeholder="e.g., Grocery Shopping, Salary Bonus" class="w-full bg-slate-900 border border-slate-700 text-white rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Amount ($)</label>
+            <input type="number" id="tx-amount" step="0.01" min="0.01" required placeholder="0.00" class="w-full bg-slate-900 border border-slate-700 text-white rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Date</label>
+            <input type="date" id="tx-date" required class="w-full bg-slate-900 border border-slate-700 text-white rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Bucket Category</label>
+          <select id="tx-category" class="w-full bg-slate-900 border border-slate-700 text-white rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <!-- Dynamic options -->
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Type</label>
+          <select id="tx-type" class="w-full bg-slate-900 border border-slate-700 text-white rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="expense">Expense (Deduct from bucket)</option>
+            <option value="income">Side Income / Top-up (Add to bucket)</option>
+          </select>
+        </div>
+
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('add-tx-modal')" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-semibold transition">Cancel</button>
+          <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold transition shadow-lg shadow-indigo-600/30">Save Entry</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 2: Can I Afford It Calculator -->
+  <div id="afford-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm hidden">
+    <div class="glass-card w-full max-w-md rounded-2xl p-6 space-y-4 shadow-2xl border border-slate-700">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="font-bold text-lg text-white flex items-center gap-2">
+          <i data-lucide="calculator" class="w-5 h-5 text-indigo-400"></i> "Can I Afford This?" Check
+        </h3>
+        <button onclick="closeModal('afford-modal')" class="text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Item Purchase Price ($)</label>
+          <input type="number" id="afford-price" placeholder="e.g. 150" class="w-full bg-slate-900 border border-slate-700 text-white rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Which Salary Category?</label>
+          <select id="afford-category" class="w-full bg-slate-900 border border-slate-700 text-white rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <!-- Dynamic options -->
+          </select>
+        </div>
+        <button onclick="evaluateAffordability()" class="w-full py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold transition shadow-lg shadow-indigo-600/20">
+          Check Available Budget
+        </button>
+      </div>
+
+      <!-- Result Box -->
+      <div id="afford-result" class="hidden p-4 rounded-xl border text-xs leading-relaxed space-y-1">
+        <!-- Rendered dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 3: GitHub Deployment & Export Modal -->
+  <div id="github-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm hidden">
+    <div class="glass-card w-full max-w-2xl rounded-2xl p-6 space-y-5 shadow-2xl border border-slate-700 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="font-bold text-lg text-white flex items-center gap-2">
+          <i data-lucide="github" class="w-5 h-5 text-emerald-400"></i> Publish to GitHub & Data Export
+        </h3>
+        <button onclick="closeModal('github-modal')" class="text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Instructions to publish -->
+      <div class="space-y-3 text-xs text-slate-300">
+        <h4 class="font-bold text-slate-100 text-sm flex items-center gap-1.5">
+          <i data-lucide="rocket" class="w-4 h-4 text-indigo-400"></i> How to put this on GitHub Pages (Free Hosting):
+        </h4>
+        <ol class="list-decimal list-inside space-y-2 bg-slate-900/80 p-4 rounded-xl border border-slate-800">
+          <li>Create a new repository on <strong class="text-indigo-300">GitHub.com</strong> named <code class="bg-slate-800 px-1.5 py-0.5 rounded text-emerald-300">salary-tracker</code>.</li>
+          <li>Save or export this page HTML file and name it strictly <code class="bg-slate-800 px-1.5 py-0.5 rounded text-emerald-300">index.html</code>.</li>
+          <li>Upload <code class="bg-slate-800 px-1.5 py-0.5 rounded text-emerald-300">index.html</code> to the root of your GitHub repository.</li>
+          <li>Go to Repository <strong>Settings &rarr; Pages</strong>, set source branch to <strong>Main / root</strong> and click Save.</li>
+          <li>Your personal salary tracker app is live at <code class="text-indigo-300">https://yourusername.github.io/salary-tracker/</code>!</li>
+        </ol>
+      </div>
+
+      <!-- Data Backup & CSV Download -->
+      <div class="border-t border-slate-800 pt-4 space-y-3">
+        <h4 class="font-bold text-slate-100 text-sm flex items-center gap-1.5">
+          <i data-lucide="database" class="w-4 h-4 text-emerald-400"></i> Data Management
+        </h4>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="exportJSONData()" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-semibold flex items-center gap-1.5 border border-slate-700">
+            <i data-lucide="download" class="w-4 h-4 text-indigo-400"></i> Export JSON Backup
+          </button>
+          <button onclick="exportCSVData()" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-semibold flex items-center gap-1.5 border border-slate-700">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-400"></i> Export CSV Transactions
+          </button>
+          <label class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-semibold flex items-center gap-1.5 border border-slate-700 cursor-pointer">
+            <i data-lucide="upload" class="w-4 h-4 text-amber-400"></i> Restore JSON
+            <input type="file" id="import-json-file" accept=".json" onchange="importJSONData(event)" class="hidden">
+          </label>
+        </div>
+      </div>
+
+      <div class="pt-2 flex justify-end">
+        <button onclick="closeModal('github-modal')" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- JAVASCRIPT LOGIC -->
+  <script>
+    // Default Initial State
+    const DEFAULT_CATEGORIES = [
+      { id: 'cat-essential', name: 'Essential Expenses (Housing, Food, Transp., Bills)', pct: 55, color: '#6366f1', icon: 'home' },
+      { id: 'cat-guiltfree', name: 'Guilt-Free Spending', pct: 5, color: '#ec4899', icon: 'shopping-bag' },
+      { id: 'cat-shortterm', name: 'Debt & Short-Term Investments', pct: 10, color: '#f59e0b', icon: 'arrow-up-right' },
+      { id: 'cat-goals', name: 'Major Goals (Car, House, Assets, Vacation, Study)', pct: 15, color: '#3b82f6', icon: 'target' },
+      { id: 'cat-longterm', name: 'Long-Term Investments', pct: 15, color: '#10b981', icon: 'trending-up' }
+    ];
+
+    let appState = {
+      salary: 4000,
+      currentMonth: new Date().toISOString().slice(0, 7), // YYYY-MM
+      categories: [...DEFAULT_CATEGORIES],
+      transactions: []
+    };
+
+    let allocationChartInstance = null;
+
+    // Quick Salary Modal Helper
+    function openSalaryModal() {
+      const input = document.getElementById('quick-salary-input');
+      if (input) input.value = appState.salary;
+      openModal('edit-salary-modal');
+    }
+
+    function handleQuickSalaryUpdate(e) {
+      e.preventDefault();
+      const val = parseFloat(document.getElementById('quick-salary-input').value);
+      if (isNaN(val) || val < 0) {
+        showToast("Please enter a valid salary amount.", "error");
+        return;
+      }
+      appState.salary = val;
+      const rulesInput = document.getElementById('input-salary');
+      if (rulesInput) rulesInput.value = val;
+      saveState();
+      closeModal('edit-salary-modal');
+      showToast(`Updated net salary to $${val.toLocaleString('en-US')}`);
+    }
+
+    // Load from LocalStorage
+    function loadState() {
+      const saved = localStorage.getItem('payflow_state_v1');
+      if (saved) {
+        try {
+          appState = JSON.parse(saved);
+        } catch (e) {
+          console.error("Failed to parse saved state", e);
+        }
+      }
+      // Ensure date inputs have defaults
+      document.getElementById('month-picker').value = appState.currentMonth;
+      document.getElementById('input-salary').value = appState.salary;
+      document.getElementById('tx-date').valueAsDate = new Date();
+    }
+
+    function saveState() {
+      localStorage.setItem('payflow_state_v1', JSON.stringify(appState));
+      renderApp();
+    }
+
+    function switchTab(tabId) {
+      // Hide all
+      document.getElementById('view-dashboard').classList.add('hidden');
+      document.getElementById('view-rules').classList.add('hidden');
+      document.getElementById('view-ledger').classList.add('hidden');
+
+      // Show selected
+      document.getElementById(`view-${tabId}`).classList.remove('hidden');
+
+      // Update navbar styling
+      ['dashboard', 'rules', 'ledger'].forEach(t => {
+        const btn = document.getElementById(`tab-btn-${t}`);
+        const mBtn = document.getElementById(`mobile-tab-${t}`);
+        if (t === tabId) {
+          btn?.classList.add('bg-indigo-600', 'text-white', 'shadow');
+          btn?.classList.remove('text-slate-400', 'hover:bg-slate-700/50');
+          mBtn?.classList.add('text-indigo-400');
+          mBtn?.classList.remove('text-slate-400');
+        } else {
+          btn?.classList.remove('bg-indigo-600', 'text-white', 'shadow');
+          btn?.classList.add('text-slate-400', 'hover:bg-slate-700/50');
+          mBtn?.classList.remove('text-indigo-400');
+          mBtn?.classList.add('text-slate-400');
+        }
+      });
+
+      if (tabId === 'dashboard') {
+        renderChart();
+      }
+    }
+
+    function changeMonth(monthVal) {
+      if (!monthVal) return;
+      appState.currentMonth = monthVal;
+      saveState();
+      showToast(`Switched to pay period ${monthVal}`);
+    }
+
+    function updateSalaryFromInput(val) {
+      const parsed = parseFloat(val) || 0;
+      appState.salary = parsed;
+      saveState();
+    }
+
+    function getMonthTransactions() {
+      return appState.transactions.filter(t => t.date.startsWith(appState.currentMonth));
+    }
+
+    function calculateCategorySummary() {
+      const monthTxs = getMonthTransactions();
+      const totalSalary = appState.salary || 0;
+
+      return appState.categories.map(cat => {
+        const targetBudget = (totalSalary * (cat.pct / 100));
+        
+        // Sum spent
+        const spent = monthTxs
+          .filter(t => t.categoryId === cat.id)
+          .reduce((acc, t) => t.type === 'expense' ? acc + t.amount : acc - t.amount, 0);
+
+        const remaining = targetBudget - spent;
+        const pctUsed = targetBudget > 0 ? (spent / targetBudget) * 100 : 0;
+
+        return {
+          ...cat,
+          targetBudget,
+          spent,
+          remaining,
+          pctUsed: Math.max(0, pctUsed)
+        };
+      });
+    }
+
+    function renderChart() {
+      const ctx = document.getElementById('allocationChart')?.getContext('2d');
+      if (!ctx) return;
+
+      if (allocationChartInstance) {
+        allocationChartInstance.destroy();
+      }
+
+      const labels = appState.categories.map(c => `${c.name} (${c.pct}%)`);
+      const data = appState.categories.map(c => (appState.salary * (c.pct / 100)));
+      const colors = appState.categories.map(c => c.color);
+
+      allocationChartInstance = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: labels,
+          datasets: [{
+            data: data,
+            backgroundColor: colors,
+            borderWidth: 2,
+            borderColor: '#0f172a'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: {
+                color: '#94a3b8',
+                font: { size: 11, family: 'sans-serif' }
+              }
+            },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  return ` ${context.label}: $${context.raw.toFixed(2)}`;
+                }
+              }
+            }
+          },
+          cutout: '70%'
+        }
+      });
+    }
+
+    function renderApp() {
+      // 1. Render Summary Cards
+      const summaries = calculateCategorySummary();
+      const totalSpent = summaries.reduce((acc, s) => acc + (s.spent > 0 ? s.spent : 0), 0);
+      const totalTarget = summaries.reduce((acc, s) => acc + s.targetBudget, 0);
+      const netRemaining = appState.salary - totalSpent;
+
+      document.getElementById('stat-salary').textContent = `$${appState.salary.toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
+      document.getElementById('stat-allocated').textContent = `$${totalTarget.toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
+      document.getElementById('stat-spent').textContent = `$${totalSpent.toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
+      document.getElementById('stat-remaining').textContent = `$${netRemaining.toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
+      
+      const totalPctSplit = appState.categories.reduce((acc, c) => acc + c.pct, 0);
+      document.getElementById('stat-unallocated-note').textContent = `${totalPctSplit}% of income assigned`;
+      document.getElementById('pct-total-label').textContent = `${totalPctSplit}%`;
+      document.getElementById('pct-total-label').className = totalPctSplit === 100 ? 'font-bold text-emerald-400' : 'font-bold text-amber-400';
+
+      // Month Label & Days Remaining
+      const dateParts = appState.currentMonth.split('-');
+      const year = parseInt(dateParts[0]);
+      const month = parseInt(dateParts[1]);
+      const dateObj = new Date(year, month - 1, 1);
+      const monthName = dateObj.toLocaleString('default', { month: 'long', year: 'numeric' });
+      document.getElementById('current-month-label').textContent = monthName;
+
+      // Burn Rate Calculation
+      const today = new Date();
+      const daysInMonth = new Date(year, month, 0).getDate();
+      const currentDay = (today.getFullYear() === year && (today.getMonth() + 1) === month) ? today.getDate() : daysInMonth;
+      const daysLeft = Math.max(0, daysInMonth - currentDay);
+      document.getElementById('stat-days-left').textContent = `${daysLeft} days left in ${dateObj.toLocaleString('default', { month: 'short' })}`;
+
+      const dailyBurnRate = currentDay > 0 ? (totalSpent / currentDay) : 0;
+      document.getElementById('stat-burn-rate').innerHTML = `
+        <i data-lucide="activity" class="w-3.5 h-3.5 text-indigo-400"></i>
+        <span>Avg. $${dailyBurnRate.toFixed(2)}/day spent</span>
+      `;
+
+      // 2. Render Category Cards in Dashboard
+      const cardsContainer = document.getElementById('category-cards-container');
+      cardsContainer.innerHTML = summaries.map(cat => {
+        const isOver = cat.spent > cat.targetBudget;
+        const progressWidth = Math.min(100, cat.pctUsed);
+        
+        let statusBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">On Track</span>`;
+        if (isOver) {
+          statusBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-400 border border-rose-500/20">Over Budget</span>`;
+        } else if (cat.pctUsed > 80) {
+          statusBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20">Near Limit</span>`;
+        }
+
+        return `
+          <div class="glass-card p-4 rounded-2xl space-y-3 relative overflow-hidden hover:border-slate-600 transition">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <div class="w-3 h-3 rounded-full" style="background-color: ${cat.color}"></div>
+                <span class="font-bold text-sm text-slate-100">${cat.name}</span>
+              </div>
+              ${statusBadge}
+            </div>
+
+            <div class="flex justify-between items-baseline text-xs">
+              <span class="text-slate-400">Spent: <strong class="text-slate-200">$${cat.spent.toFixed(2)}</strong></span>
+              <span class="text-slate-400">Target: <strong class="text-slate-200">$${cat.targetBudget.toFixed(2)}</strong> (${cat.pct}%)</span>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="w-full bg-slate-800 rounded-full h-2 overflow-hidden">
+              <div class="h-full rounded-full transition-all duration-300" style="width: ${progressWidth}%; background-color: ${isOver ? '#f43f5e' : cat.color}"></div>
+            </div>
+
+            <div class="flex justify-between items-center text-xs pt-1 border-t border-slate-800/60">
+              <span class="text-slate-400 font-medium">Remaining:</span>
+              <span class="font-bold ${cat.remaining < 0 ? 'text-rose-400' : 'text-emerald-400'}">
+                $${cat.remaining.toFixed(2)}
+              </span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // 3. Render Strategy Rules Table
+      const rulesTbody = document.getElementById('category-rules-tbody');
+      rulesTbody.innerHTML = appState.categories.map((cat, idx) => {
+        const calcAmt = appState.salary * (cat.pct / 100);
+        return `
+          <tr class="hover:bg-slate-800/30">
+            <td class="py-3 px-4">
+              <input type="text" value="${cat.name}" onchange="updateCategoryRule(${idx}, 'name', this.value)" class="bg-slate-900 border border-slate-700 text-xs text-white rounded-lg px-2.5 py-1.5 w-full focus:outline-none focus:ring-1 focus:ring-indigo-500">
+            </td>
+            <td class="py-3 px-4">
+              <div class="flex items-center gap-1">
+                <input type="number" value="${cat.pct}" min="0" max="100" step="1" onchange="updateCategoryRule(${idx}, 'pct', parseFloat(this.value)||0)" class="bg-slate-900 border border-slate-700 text-xs text-white rounded-lg px-2 py-1.5 w-20 focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                <span class="text-xs text-slate-400">%</span>
+              </div>
+            </td>
+            <td class="py-3 px-4 font-semibold text-emerald-400 text-xs">
+              $${calcAmt.toFixed(2)}
+            </td>
+            <td class="py-3 px-4">
+              <input type="color" value="${cat.color}" onchange="updateCategoryRule(${idx}, 'color', this.value)" class="bg-transparent w-8 h-8 rounded cursor-pointer border-0">
+            </td>
+            <td class="py-3 px-4 text-right">
+              <button onclick="removeCategoryRule(${idx})" class="p-1.5 text-slate-400 hover:text-rose-400 rounded-lg hover:bg-slate-800 transition">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      // Render Split Progress Bar in Rules view
+      const splitBar = document.getElementById('split-progress-bar');
+      splitBar.innerHTML = appState.categories.map(c => `
+        <div style="width: ${c.pct}%; background-color: ${c.color}" title="${c.name} (${c.pct}%)" class="h-full"></div>
+      `).join('');
+
+      // 4. Populate Dropdowns in Modals & Filters
+      const catSelects = [document.getElementById('tx-category'), document.getElementById('afford-category')];
+      catSelects.forEach(select => {
+        if (!select) return;
+        select.innerHTML = appState.categories.map(c => `
+          <option value="${c.id}">${c.name}</option>
+        `).join('');
+      });
+
+      const txFilterCat = document.getElementById('tx-filter-cat');
+      if (txFilterCat) {
+        txFilterCat.innerHTML = `<option value="ALL">All Categories</option>` + 
+          appState.categories.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+      }
+
+      // 5. Render Transactions List
+      renderTransactionsList();
+
+      // Refresh Lucide Icons
+      lucide.createIcons();
+    }
+
+    function renderTransactionsList() {
+      const monthTxs = getMonthTransactions();
+      const search = (document.getElementById('tx-search-input')?.value || '').toLowerCase();
+      const filterCat = document.getElementById('tx-filter-cat')?.value || 'ALL';
+
+      const filtered = monthTxs.filter(t => {
+        const matchesSearch = t.description.toLowerCase().includes(search);
+        const matchesCat = filterCat === 'ALL' || t.categoryId === filterCat;
+        return matchesSearch && matchesCat;
+      });
+
+      const tbody = document.getElementById('tx-table-body');
+      if (!tbody) return;
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-8 text-center text-xs text-slate-500">
+              No transactions logged for this month. Click "+ Add Expense / Income Log" to record your spending.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(t => {
+        const cat = appState.categories.find(c => c.id === t.categoryId) || { name: 'Unassigned', color: '#64748b' };
+        const isExpense = t.type === 'expense';
+        return `
+          <tr class="hover:bg-slate-800/40 border-b border-slate-800/60">
+            <td class="py-3 px-4 text-xs font-mono text-slate-400">${t.date}</td>
+            <td class="py-3 px-4 text-xs font-semibold text-slate-100">${t.description}</td>
+            <td class="py-3 px-4 text-xs">
+              <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700">
+                <span class="w-2 h-2 rounded-full" style="background-color: ${cat.color}"></span>
+                <span class="text-slate-300 text-[11px]">${cat.name}</span>
+              </span>
+            </td>
+            <td class="py-3 px-4 text-xs">
+              <span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded ${isExpense ? 'bg-rose-500/10 text-rose-400' : 'bg-emerald-500/10 text-emerald-400'}">
+                ${t.type}
+              </span>
+            </td>
+            <td class="py-3 px-4 text-xs font-bold text-right ${isExpense ? 'text-slate-100' : 'text-emerald-400'}">
+              ${isExpense ? '-' : '+'}$${t.amount.toFixed(2)}
+            </td>
+            <td class="py-3 px-4 text-right">
+              <button onclick="deleteTransaction('${t.id}')" class="p-1 text-slate-500 hover:text-rose-400 rounded transition">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    // Category Rule Editing Functions
+    function updateCategoryRule(index, field, value) {
+      appState.categories[index][field] = value;
+      saveState();
+    }
+
+    function removeCategoryRule(index) {
+      if (appState.categories.length <= 1) {
+        showToast("You must keep at least one category rule.", "error");
+        return;
+      }
+      appState.categories.splice(index, 1);
+      saveState();
+      showToast("Category rule removed.");
+    }
+
+    function addNewCategoryRow() {
+      const newId = 'cat-' + Date.now();
+      appState.categories.push({
+        id: newId,
+        name: 'New Bucket',
+        pct: 10,
+        color: '#3b82f6',
+        icon: 'folder'
+      });
+      saveState();
+      showToast("Added new category row.");
+    }
+
+    function applyPreset(presetType) {
+      if (presetType === '55-5-10-15-15') {
+        appState.categories = [
+          { id: 'cat-essential', name: 'Essential Expenses (Housing, Food, Transp., Bills)', pct: 55, color: '#6366f1', icon: 'home' },
+          { id: 'cat-guiltfree', name: 'Guilt-Free Spending', pct: 5, color: '#ec4899', icon: 'shopping-bag' },
+          { id: 'cat-shortterm', name: 'Debt & Short-Term Investments', pct: 10, color: '#f59e0b', icon: 'arrow-up-right' },
+          { id: 'cat-goals', name: 'Major Goals (Car, House, Assets, Vacation, Study)', pct: 15, color: '#3b82f6', icon: 'target' },
+          { id: 'cat-longterm', name: 'Long-Term Investments', pct: 15, color: '#10b981', icon: 'trending-up' }
+        ];
+      } else if (presetType === '50-30-20') {
+        appState.categories = [
+          { id: 'cat-needs', name: 'Essential Living (Needs)', pct: 50, color: '#6366f1', icon: 'home' },
+          { id: 'cat-wants', name: 'Guilt-Free (Wants)', pct: 30, color: '#ec4899', icon: 'shopping-bag' },
+          { id: 'cat-savings', name: 'Investments & Savings', pct: 20, color: '#10b981', icon: 'trending-up' }
+        ];
+      } else if (presetType === '60-20-20') {
+        appState.categories = [
+          { id: 'cat-living', name: 'Fixed Living Costs', pct: 60, color: '#3b82f6', icon: 'home' },
+          { id: 'cat-goals', name: 'Financial Goals', pct: 20, color: '#10b981', icon: 'target' },
+          { id: 'cat-fun', name: 'Fun & Lifestyle', pct: 20, color: '#f59e0b', icon: 'smile' }
+        ];
+      } else if (presetType === 'wealth-builder') {
+        appState.categories = [
+          { id: 'cat-needs', name: 'Essential Needs', pct: 40, color: '#6366f1', icon: 'home' },
+          { id: 'cat-invest', name: 'Stocks / Real Estate / Debt', pct: 35, color: '#10b981', icon: 'trending-up' },
+          { id: 'cat-wants', name: 'Personal Spending', pct: 15, color: '#ec4899', icon: 'gift' },
+          { id: 'cat-buffer', name: 'Emergency Fund', pct: 10, color: '#f59e0b', icon: 'shield' }
+        ];
+      }
+      saveState();
+      showToast(`Applied template strategy!`);
+    }
+
+    // Transaction Handlers
+    function handleSaveTransaction(e) {
+      e.preventDefault();
+      const desc = document.getElementById('tx-desc').value.trim();
+      const amount = parseFloat(document.getElementById('tx-amount').value);
+      const date = document.getElementById('tx-date').value;
+      const categoryId = document.getElementById('tx-category').value;
+      const type = document.getElementById('tx-type').value;
+
+      if (!desc || isNaN(amount) || !date || !categoryId) {
+        showToast("Please fill in all fields.", "error");
+        return;
+      }
+
+      const newTx = {
+        id: 'tx-' + Date.now(),
+        description: desc,
+        amount: amount,
+        date: date,
+        categoryId: categoryId,
+        type: type
+      };
+
+      appState.transactions.unshift(newTx);
+      saveState();
+      closeModal('add-tx-modal');
+      document.getElementById('tx-form').reset();
+      document.getElementById('tx-date').valueAsDate = new Date();
+      showToast("Transaction logged successfully!");
+    }
+
+    function deleteTransaction(txId) {
+      appState.transactions = appState.transactions.filter(t => t.id !== txId);
+      saveState();
+      showToast("Transaction deleted.");
+    }
+
+    // Affordability Evaluator
+    function evaluateAffordability() {
+      const price = parseFloat(document.getElementById('afford-price').value);
+      const catId = document.getElementById('afford-category').value;
+      const resBox = document.getElementById('afford-result');
+
+      if (isNaN(price) || price <= 0) {
+        showToast("Enter a valid price.", "error");
+        return;
+      }
+
+      const summaries = calculateCategorySummary();
+      const targetCat = summaries.find(s => s.id === catId);
+
+      if (!targetCat) return;
+
+      resBox.classList.remove('hidden');
+      if (price <= targetCat.remaining) {
+        const after = targetCat.remaining - price;
+        resBox.className = "p-4 rounded-xl border bg-emerald-950/40 border-emerald-500/30 text-emerald-300 text-xs leading-relaxed space-y-1";
+        resBox.innerHTML = `
+          <div class="font-bold flex items-center gap-1.5 text-emerald-200">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i> Yes, you can afford this!
+          </div>
+          <div>You have <strong>$${targetCat.remaining.toFixed(2)}</strong> left in <em>${targetCat.name}</em>.</div>
+          <div class="text-[11px] text-emerald-400/80">Buying this will leave you with <strong>$${after.toFixed(2)}</strong> for the rest of the month.</div>
+        `;
+      } else {
+        const deficit = price - targetCat.remaining;
+        resBox.className = "p-4 rounded-xl border bg-rose-950/40 border-rose-500/30 text-rose-300 text-xs leading-relaxed space-y-1";
+        resBox.innerHTML = `
+          <div class="font-bold flex items-center gap-1.5 text-rose-200">
+            <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-400"></i> Over Budget Alert
+          </div>
+          <div>Buying this will exceed your <em>${targetCat.name}</em> budget by <strong>$${deficit.toFixed(2)}</strong>.</div>
+          <div class="text-[11px] text-rose-300/80">Available in bucket: $${targetCat.remaining.toFixed(2)}. Consider waiting until next month or adjusting allocations.</div>
+        `;
+      }
+      lucide.createIcons();
+    }
+
+    // Export & Import Data
+    function exportJSONData() {
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appState, null, 2));
+      const downloadAnchor = document.createElement('a');
+      downloadAnchor.setAttribute("href", dataStr);
+      downloadAnchor.setAttribute("download", `payflow_backup_${appState.currentMonth}.json`);
+      document.body.appendChild(downloadAnchor);
+      downloadAnchor.click();
+      downloadAnchor.remove();
+      showToast("Exported JSON backup file.");
+    }
+
+    function exportCSVData() {
+      if (appState.transactions.length === 0) {
+        showToast("No transactions to export.", "error");
+        return;
+      }
+      let csvContent = "data:text/csv;charset=utf-8,Date,Description,Category,Type,Amount\n";
+      appState.transactions.forEach(t => {
+        const cat = appState.categories.find(c => c.id === t.categoryId);
+        const catName = cat ? cat.name.replace(/,/g, ' ') : 'Unassigned';
+        csvContent += `${t.date},"${t.description.replace(/"/g, '""')}",${catName},${t.type},${t.amount}\n`;
+      });
+
+      const encodedUri = encodeURI(csvContent);
+      const link = document.createElement("a");
+      link.setAttribute("href", encodedUri);
+      link.setAttribute("download", `transactions_${appState.currentMonth}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      showToast("Exported CSV spreadsheet.");
+    }
+
+    function importJSONData(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (imported && imported.categories && imported.transactions) {
+            appState = imported;
+            saveState();
+            showToast("Successfully imported data!");
+            closeModal('github-modal');
+          } else {
+            showToast("Invalid JSON backup structure.", "error");
+          }
+        } catch (err) {
+          showToast("Failed to parse JSON file.", "error");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // Modal helpers
+    function openModal(id) {
+      document.getElementById(id)?.classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id)?.classList.add('hidden');
+    }
+
+    function showToast(msg, type = "success") {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const bgColor = type === 'error' ? 'bg-rose-600' : 'bg-indigo-600';
+      toast.className = `${bgColor} text-white px-4 py-2.5 rounded-xl shadow-xl text-xs font-semibold flex items-center gap-2 transition-all duration-300 transform translate-y-2 opacity-0 pointer-events-auto`;
+      toast.innerHTML = `<i data-lucide="${type === 'error' ? 'alert-circle' : 'check'}" class="w-4 h-4"></i> ${msg}`;
+      
+      container.appendChild(toast);
+      lucide.createIcons();
+
+      setTimeout(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      }, 10);
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    // Window Load Initialization
+    window.onload = function () {
+      loadState();
+      renderApp();
+      renderChart();
+    };
+  </script>
+</body>
+</html>
